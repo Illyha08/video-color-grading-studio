@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Color Grading Studio</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+
+:root {
+  --bg-primary: #0a0e14;
+  --bg-secondary: #111720;
+  --bg-tertiary: #1a2230;
+  --bg-elevated: #232c3d;
+  --accent: #ff6b35;
+  --accent-2: #4ecdc4;
+  --accent-3: #f7931e;
+  --accent-glow: rgba(255, 107, 53, 0.4);
+  --teal-glow: rgba(78, 205, 196, 0.35);
+  --text-primary: #e8eaed;
+  --text-secondary: #9aa0a6;
+  --text-tertiary: #5f6368;
+  --border: #2a3445;
+  --border-bright: #3a4757;
+  --success: #34d399;
+  --danger: #f87171;
+}
+
+html, body { height: 100%; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 800px 600px at 15% 15%, rgba(255, 107, 53, 0.10) 0%, transparent 50%),
+    radial-gradient(ellipse 800px 600px at 85% 85%, rgba(78, 205, 196, 0.10) 0%, transparent 50%),
+    linear-gradient(135deg, #07090e 0%, #0d1320 100%);
+  background-attachment: fixed;
+}
+
+/* === Animated background grid === */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(78, 205, 196, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(78, 205, 196, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  pointer-events: none;
+  z-index: 0;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+}
+
+/* === Back button === */
+.back-btn {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(17, 23, 32, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+.back-btn:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent);
+  color: var(--accent);
+  transform: translateX(-3px);
+  box-shadow: 0 6px 24px var(--accent-glow);
+}
+
+/* === Header === */
+header {
+  position: relative;
+  text-align: center;
+  padding: 70px 20px 30px;
+  z-index: 2;
+}
+
+h1 {
+  font-size: clamp(32px, 5vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  background: linear-gradient(120deg, #ff6b35 0%, #f7931e 35%, #ffd700 55%, #4ecdc4 85%);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 10px;
+  animation: gradientShift 8s ease-in-out infinite, titleGlow 4s ease-in-out infinite alternate;
+  line-height: 1.05;
+}
+
+@keyframes gradientShift {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+@keyframes titleGlow {
+  from { filter: drop-shadow(0 0 8px rgba(255, 107, 53, 0.25)); }
+  to   { filter: drop-shadow(0 0 22px rgba(78, 205, 196, 0.45)); }
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.subtitle .author {
+  color: var(--accent-2);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.subtitle .pipe { opacity: 0.4; margin: 0 10px; }
+
+.tagline {
+  margin-top: 12px;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  font-style: italic;
+}
+
+/* === Container === */
+.container {
+  position: relative;
+  z-index: 2;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 24px 60px;
+}
+
+/* === Upload zone === */
+.upload-zone {
+  margin: 30px auto 50px;
+  max-width: 760px;
+  position: relative;
+  border: 2px dashed var(--border-bright);
+  border-radius: 24px;
+  padding: 80px 40px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 107, 53, 0.06) 0%, transparent 60%),
+    rgba(17, 23, 32, 0.4);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+.upload-zone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 30%, rgba(78, 205, 196, 0.08) 50%, transparent 70%);
+  background-size: 200% 200%;
+  animation: shimmer 6s linear infinite;
+  pointer-events: none;
+}
+@keyframes shimmer {
+  0%   { background-position: 200% 200%; }
+  100% { background-position: -200% -200%; }
+}
+
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--accent);
+  background-color: rgba(255, 107, 53, 0.06);
+  transform: translateY(-3px);
+  box-shadow: 0 30px 80px rgba(255, 107, 53, 0.2), 0 0 0 1px rgba(255, 107, 53, 0.3);
+}
+.upload-zone.dragover { border-style: solid; }
+
+.upload-zone svg {
+  width: 72px;
+  height: 72px;
+  color: var(--accent);
+  margin-bottom: 22px;
+  filter: drop-shadow(0 0 18px var(--accent-glow));
+  transition: transform 0.3s;
+}
+.upload-zone:hover svg { transform: scale(1.08) rotate(-4deg); }
+.upload-zone h2 {
+  font-size: 24px;
+  margin-bottom: 8px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.upload-zone p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.upload-zone .formats {
+  display: inline-flex;
+  gap: 6px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.upload-zone .format-tag {
+  padding: 4px 10px;
+  background: rgba(78, 205, 196, 0.1);
+  border: 1px solid rgba(78, 205, 196, 0.25);
+  color: var(--accent-2);
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 6px;
+  letter-spacing: 0.05em;
+}
+
+/* === Studio layout === */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  margin-top: 16px;
+  animation: fadeUp 0.6s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+}
+.studio.fade-in { animation-name: fadeUp; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* === Preview area === */
+.preview-area {
+  background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  position: relative;
+  overflow: hidden;
+}
+.preview-area::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), var(--accent-2), transparent);
+  opacity: 0.6;
+}
+
+.preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 0 4px;
+}
+.preview-header .label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.preview-header .badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--success);
+  border: 1px solid rgba(52, 211, 153, 0.25);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.preview-header .badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 8px var(--success);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(1.3); }
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    0 12px 40px rgba(0, 0, 0, 0.5);
+}
+#canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#video {
+  position: absolute;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canvas-overlay {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 6px;
+}
+.preset-tag {
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--text-primary);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+
+/* === Controls === */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.btn-icon {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+  flex-shrink: 0;
+}
+.btn-icon:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--accent-glow);
+}
+.btn-icon:active { transform: translateY(0); }
+.btn-icon svg { width: 18px; height: 18px; }
+
+.seek-bar {
+  flex: 1;
+  height: 6px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: linear-gradient(90deg, var(--accent) var(--progress, 0%), var(--bg-elevated) var(--progress, 0%));
+  border-radius: 3px;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.05s linear;
+}
+.seek-bar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 14px var(--accent-glow);
+  transition: transform 0.15s;
+}
+.seek-bar::-webkit-slider-thumb:hover { transform: scale(1.25); }
+.seek-bar::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--accent);
+  cursor: pointer;
+}
+
+.time-display {
+  font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
+  min-width: 110px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.volume-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.volume-slider {
+  width: 68px;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  outline: none;
+}
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  cursor: pointer;
+}
+
+/* === Side panel === */
+.side-panel {
+  background: linear-gradient(180deg, var(--bg-secondary) 0%, #0e131c 100%);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 22px;
+  max-height: calc(100vh - 130px);
+  overflow-y: auto;
+  position: sticky;
+  top: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-bright) transparent;
+}
+.side-panel::-webkit-scrollbar       { width: 6px; }
+.side-panel::-webkit-scrollbar-track { background: transparent; }
+.side-panel::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+.panel-section {
+  margin-bottom: 26px;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--border);
+}
+.panel-section:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+.section-title svg { width: 14px; height: 14px; color: var(--accent); }
+
+/* === Preset grid === */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.preset-btn {
+  position: relative;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 12px 12px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  text-align: left;
+  letter-spacing: 0.01em;
+}
+.preset-btn .swatch {
+  display: block;
+  width: 100%;
+  height: 22px;
+  border-radius: 5px;
+  margin-bottom: 8px;
+  background: var(--preset-gradient, linear-gradient(135deg, #444, #222));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition: box-shadow 0.25s;
+}
+.preset-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-bright);
+  background: var(--bg-elevated);
+}
+.preset-btn:hover .swatch {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15), 0 4px 12px rgba(0,0,0,0.3);
+}
+.preset-btn.active {
+  border-color: var(--accent);
+  background: linear-gradient(180deg, rgba(255, 107, 53, 0.12), rgba(255, 107, 53, 0.04));
+  box-shadow: 0 0 0 1px var(--accent), 0 4px 16px var(--accent-glow);
+}
+.preset-btn.active .swatch {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 14px rgba(255, 107, 53, 0.4);
+}
+.preset-btn.active::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* === Sliders === */
+.slider-group {
+  margin-bottom: 16px;
+}
+.slider-group:last-child { margin-bottom: 0; }
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.slider-label .label-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.slider-label .value {
+  color: var(--accent);
+  font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  background: rgba(255, 107, 53, 0.1);
+  padding: 2px 7px;
+  border-radius: 4px;
+  min-width: 46px;
+  text-align: center;
+}
+
+input[type="range"].slider {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--bg-elevated);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-secondary);
+  cursor: pointer;
+  transition: transform 0.15s;
+  box-shadow: 0 0 0 0 var(--accent-glow);
+}
+.slider::-webkit-slider-thumb:hover {
+  transform: scale(1.3);
+  box-shadow: 0 0 0 6px var(--accent-glow);
+}
+.slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-secondary);
+  cursor: pointer;
+}
+
+/* === Buttons === */
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-3) 100%);
+  border: none;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-transform: uppercase;
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px var(--accent-glow);
+}
+.btn-primary:hover::before { opacity: 1; }
+.btn-primary span, .btn-primary svg { position: relative; z-index: 1; }
+.btn-primary svg { width: 16px; height: 16px; }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  flex: 1;
+  padding: 11px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.18s;
+}
+.btn-secondary:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+  transform: translateY(-1px);
+}
+
+.btn-row { display: flex; gap: 8px; }
+
+/* === Toast === */
+.toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(120px);
+  background: var(--bg-elevated);
+  border: 1px solid var(--success);
+  color: var(--text-primary);
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0;
+  transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 2000;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { border-color: var(--danger); }
+.toast.error .toast-icon { color: var(--danger); }
+.toast .toast-icon { color: var(--success); }
+.toast svg { width: 16px; height: 16px; }
+
+/* === Footer === */
+.footer-info {
+  text-align: center;
+  margin-top: 60px;
+  padding: 30px 20px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  position: relative;
+  z-index: 2;
+}
+.footer-info a {
+  color: var(--accent-2);
+  text-decoration: none;
+  border-bottom: 1px dashed transparent;
+  transition: border-color 0.2s;
+}
+.footer-info a:hover { border-bottom-color: var(--accent-2); }
+
+@media (max-width: 1024px) {
+  .studio { grid-template-columns: 1fr; }
+  .side-panel { position: static; max-height: none; }
+}
+@media (max-width: 600px) {
+  .controls { flex-wrap: wrap; }
+  .time-display { min-width: auto; }
+  .upload-zone { padding: 50px 20px; }
+  header { padding: 80px 20px 20px; }
+  .back-btn span { display: none; }
+}
+
+/* === Utility === */
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<a href="/" class="back-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span>Späť na portál</span></a>
+
+<header>
+  <h1>Video Color Grading Studio</h1>
+  <p class="subtitle">Multimediálna webová služba<span class="pipe">·</span>by <span class="author">Illyha08</span></p>
+  <p class="tagline">Real-time LUT effects · WebGL pipeline · 100% browser-side</p>
+</header>
+
+<main class="container">
+
+  <!-- Upload zone -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept="video/*" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <path d="M17 8l-5-5-5 5"/>
+      <path d="M12 3v12"/>
+    </svg>
+    <h2>Drop your video here</h2>
+    <p>or click to browse — playback stays on your device, nothing is uploaded</p>
+    <div class="formats">
+      <span class="format-tag">MP4</span>
+      <span class="format-tag">WEBM</span>
+      <span class="format-tag">MOV</span>
+      <span class="format-tag">OGG</span>
+    </div>
+  </div>
+
+  <!-- Studio -->
+  <div class="studio" id="studio" hidden>
+    <!-- Preview -->
+    <section class="preview-area">
+      <div class="preview-header">
+        <span class="label">Live Preview</span>
+        <span class="badge"><span class="dot"></span>WebGL pipeline</span>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="canvas"></canvas>
+        <video id="video" playsinline crossorigin="anonymous"></video>
+        <div class="canvas-overlay">
+          <span class="preset-tag" id="presetTag">Original</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn-icon" id="playBtn" aria-label="Play / Pause" title="Play / Pause (Space)">
+          <svg id="playIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <input type="range" class="seek-bar" id="seekBar" value="0" min="0" max="100" step="0.01">
+        <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+        <div class="volume-wrap">
+          <button class="btn-icon" id="muteBtn" aria-label="Mute" title="Mute">
+            <svg id="volumeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+          <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="1">
+        </div>
+      </div>
+    </section>
+
+    <!-- Side panel -->
+    <aside class="side-panel">
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          LUT Presets
+        </h3>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <div class="panel-section" id="slidersSection">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          Color Adjustments
+        </h3>
+      </div>
+
+      <div class="panel-section">
+        <h3 class="section-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Actions
+        </h3>
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn-secondary" id="resetBtn">Reset</button>
+          <button class="btn-secondary" id="newVideoBtn">New Video</button>
+        </div>
+        <button class="btn-primary" id="saveThumbBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Save Thumbnail (1000×1000)</span>
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Footer info -->
+  <footer class="footer-info">
+    B-MSAP — Multimédiá a spracovanie signálov · Časť B<br>
+    Built with WebGL fragment shaders · Single-file static site · No server required
+  </footer>
+</main>
+
+<!-- Hidden thumbnail canvas -->
+<canvas id="thumbnailCanvas" width="1000" height="1000" hidden></canvas>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+'use strict';
+
+// === DOM refs ===
+const fileInput     = document.getElementById('fileInput');
+const uploadZone    = document.getElementById('uploadZone');
+const studio        = document.getElementById('studio');
+const video         = document.getElementById('video');
+const canvas        = document.getElementById('canvas');
+const canvasWrap    = document.getElementById('canvasWrap');
+const presetGrid    = document.getElementById('presetGrid');
+const slidersSection= document.getElementById('slidersSection');
+const playBtn       = document.getElementById('playBtn');
+const playIcon      = document.getElementById('playIcon');
+const seekBar       = document.getElementById('seekBar');
+const timeDisplay   = document.getElementById('timeDisplay');
+const muteBtn       = document.getElementById('muteBtn');
+const volumeIcon    = document.getElementById('volumeIcon');
+const volumeSlider  = document.getElementById('volumeSlider');
+const resetBtn      = document.getElementById('resetBtn');
+const newVideoBtn   = document.getElementById('newVideoBtn');
+const saveThumbBtn  = document.getElementById('saveThumbBtn');
+const presetTag     = document.getElementById('presetTag');
+const toast         = document.getElementById('toast');
+const toastMsg      = document.getElementById('toastMsg');
+
+// === Presets ===
+const PRESETS = [
+  { id: 0, name: 'Original',                gradient: 'linear-gradient(90deg, #404754, #6b7484, #a4adbb)' },
+  { id: 1, name: 'Cinematic Teal & Orange', gradient: 'linear-gradient(90deg, #0a3d4a, #4ecdc4, #ff9966, #ff6b35)' },
+  { id: 2, name: 'Black & White',           gradient: 'linear-gradient(90deg, #000, #555, #aaa, #fff)' },
+  { id: 3, name: 'Vintage Film',            gradient: 'linear-gradient(90deg, #3a2820, #8a6240, #c9a86a, #e8d3a3)' },
+  { id: 4, name: 'Cold Blue',               gradient: 'linear-gradient(90deg, #001f3f, #1a4a7a, #4ecdc4, #b8eaea)' },
+  { id: 5, name: 'Warm Sunset',             gradient: 'linear-gradient(90deg, #4a1a00, #ff6b35, #ffa31e, #ffd700)' },
+  { id: 6, name: 'High Contrast',           gradient: 'linear-gradient(90deg, #000, #050505, #f0f0f0, #fff)' },
+  { id: 7, name: 'Cyberpunk Neon',          gradient: 'linear-gradient(90deg, #1a0033, #ff00ff, #00ffff, #ff00aa)' },
+];
+
+const SLIDERS = [
+  { id: 'brightness', label: 'Brightness', min: -0.5, max: 0.5, step: 0.01, default: 0.0 },
+  { id: 'contrast',   label: 'Contrast',   min:  0.5, max: 2.0, step: 0.01, default: 1.0 },
+  { id: 'saturation', label: 'Saturation', min:  0.0, max: 2.0, step: 0.01, default: 1.0 },
+  { id: 'hue',        label: 'Hue',        min: -0.5, max: 0.5, step: 0.01, default: 0.0 },
+];
+
+// === State ===
+let currentPreset = 0;
+const adjustments = { brightness: 0, contrast: 1, saturation: 1, hue: 0 };
+let gl, program, texture;
+let uLocs = {};
+let rafId = null;
+
+// === Build preset grid ===
+PRESETS.forEach(p => {
+  const btn = document.createElement('button');
+  btn.className = 'preset-btn' + (p.id === 0 ? ' active' : '');
+  btn.dataset.preset = p.id;
+  btn.innerHTML = `<span class="swatch" style="background:${p.gradient}"></span><span class="preset-name">${p.name}</span>`;
+  btn.addEventListener('click', () => {
+    currentPreset = p.id;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    presetTag.textContent = p.name;
+    presetTag.style.transition = 'opacity 0.15s';
+    presetTag.style.opacity = '0';
+    setTimeout(() => { presetTag.style.opacity = '1'; }, 100);
+  });
+  presetGrid.appendChild(btn);
+});
+
+// === Build sliders ===
+SLIDERS.forEach(s => {
+  const group = document.createElement('div');
+  group.className = 'slider-group';
+  group.innerHTML = `
+    <div class="slider-label">
+      <span class="label-name">${s.label}</span>
+      <span class="value" id="${s.id}Value">${s.default.toFixed(2)}</span>
+    </div>
+    <input type="range" class="slider" id="${s.id}Slider" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.default}">
+  `;
+  slidersSection.appendChild(group);
+  const slider     = group.querySelector('input');
+  const valueLabel = group.querySelector('.value');
+  slider.addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    adjustments[s.id] = v;
+    valueLabel.textContent = (v >= 0 ? '+' : '') + v.toFixed(2);
+  });
+});
+
+// === Upload handling ===
+uploadZone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) loadVideo(f);
+});
+
+['dragenter', 'dragover'].forEach(ev =>
+  uploadZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); uploadZone.classList.add('dragover'); })
+);
+['dragleave', 'drop'].forEach(ev =>
+  uploadZone.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); uploadZone.classList.remove('dragover'); })
+);
+uploadZone.addEventListener('drop', e => {
+  const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('video/')) {
+    showToast('Please drop a video file', true);
+    return;
+  }
+  loadVideo(file);
+});
+
+// Prevent the browser from navigating when files are dropped outside the zone
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop',     e => e.preventDefault());
+
+function loadVideo(file) {
+  if (video.src) URL.revokeObjectURL(video.src);
+  const url = URL.createObjectURL(file);
+  video.src = url;
+  video.muted = false;
+  video.volume = parseFloat(volumeSlider.value);
+  video.addEventListener('loadedmetadata', () => {
+    canvas.width  = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvasWrap.style.aspectRatio = `${video.videoWidth} / ${video.videoHeight}`;
+    setupWebGL();
+    uploadZone.hidden = true;
+    studio.hidden = false;
+    studio.classList.remove('fade-in'); void studio.offsetWidth; studio.classList.add('fade-in');
+    video.play().catch(() => {});
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(render);
+    showToast('Video loaded — pick a LUT to start grading');
+  }, { once: true });
+  video.addEventListener('error', () => showToast('Could not decode this video', true), { once: true });
+}
+
+// === WebGL setup ===
+function setupWebGL() {
+  gl = canvas.getContext('webgl', { preserveDrawingBuffer: false, premultipliedAlpha: false });
+  if (!gl) {
+    showToast('WebGL is not supported in your browser', true);
+    return;
+  }
+
+  const VS = `
+    attribute vec2 a_position;
+    attribute vec2 a_texCoord;
+    varying vec2 v_texCoord;
+    void main() {
+      gl_Position = vec4(a_position, 0.0, 1.0);
+      v_texCoord = a_texCoord;
+    }
+  `;
+
+  const FS = `
+    precision mediump float;
+    varying vec2 v_texCoord;
+    uniform sampler2D u_image;
+    uniform int   u_effect;
+    uniform float u_brightness;
+    uniform float u_contrast;
+    uniform float u_saturation;
+    uniform float u_hue;
+
+    vec3 rgb2hsv(vec3 c) {
+      vec4 K = vec4(0.0, -1.0/3.0, 2.0/3.0, -1.0);
+      vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+      vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+      float d = q.x - min(q.w, q.y);
+      float e = 1.0e-10;
+      return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
+    }
+    vec3 hsv2rgb(vec3 c) {
+      vec4 K = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
+      vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www);
+      return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);
+    }
+
+    void main() {
+      vec4 col = texture2D(u_image, v_texCoord);
+      vec3 rgb = col.rgb;
+      float lum = dot(rgb, vec3(0.299, 0.587, 0.114));
+
+      // ----- LUT presets -----
+      if (u_effect == 1) {
+        // Cinematic Teal & Orange
+        vec3 shadows    = vec3(0.0, 0.20, 0.45);
+        vec3 highlights = vec3(1.00, 0.65, 0.30);
+        float t = smoothstep(0.0, 1.0, lum);
+        vec3 grade = mix(shadows, highlights, t);
+        rgb = mix(rgb, rgb * 0.65 + grade * 0.55, 0.55);
+        rgb = (rgb - 0.5) * 1.08 + 0.5;
+      }
+      else if (u_effect == 2) {
+        // Black & White
+        rgb = vec3(lum);
+      }
+      else if (u_effect == 3) {
+        // Vintage Film
+        rgb.r = rgb.r * 0.92 + 0.08;
+        rgb.g = rgb.g * 0.85 + 0.05;
+        rgb.b = rgb.b * 0.70 + 0.02;
+        rgb = pow(rgb, vec3(0.92));
+        rgb *= vec3(1.06, 0.99, 0.85);
+        // sepia tone in shadows
+        vec3 sepia = vec3(0.35, 0.28, 0.18);
+        rgb = mix(rgb, rgb + sepia * (1.0 - lum) * 0.3, 0.6);
+      }
+      else if (u_effect == 4) {
+        // Cold Blue
+        rgb.r = rgb.r * 0.82;
+        rgb.g = rgb.g * 0.95 + 0.02;
+        rgb.b = min(rgb.b * 1.30 + 0.08, 1.0);
+        vec3 hsv = rgb2hsv(rgb);
+        hsv.y = clamp(hsv.y * 1.15, 0.0, 1.0);
+        rgb = hsv2rgb(hsv);
+      }
+      else if (u_effect == 5) {
+        // Warm Sunset
+        rgb.r = min(rgb.r * 1.22 + 0.08, 1.0);
+        rgb.g = rgb.g * 1.05 + 0.02;
+        rgb.b = rgb.b * 0.70;
+        rgb = pow(rgb, vec3(0.96));
+      }
+      else if (u_effect == 6) {
+        // High Contrast (S-curve)
+        rgb = smoothstep(vec3(0.05), vec3(0.95), rgb);
+        rgb = (rgb - 0.5) * 1.25 + 0.5;
+      }
+      else if (u_effect == 7) {
+        // Cyberpunk Neon
+        vec3 hsv = rgb2hsv(rgb);
+        hsv.x = mod(hsv.x + 0.06, 1.0);
+        hsv.y = clamp(hsv.y * 1.55 + 0.1, 0.0, 1.0);
+        rgb = hsv2rgb(hsv);
+        // boost magentas + cyans
+        rgb.r = pow(rgb.r, 0.85) * 1.10;
+        rgb.b = pow(rgb.b, 0.70) * 1.20;
+        rgb.g = rgb.g * 0.9;
+        // glow lift in shadows
+        rgb += vec3(0.05, 0.0, 0.08) * (1.0 - lum);
+      }
+
+      // ----- Adjustments -----
+      rgb = clamp(rgb, 0.0, 1.0);
+      rgb += u_brightness;
+      rgb = (rgb - 0.5) * u_contrast + 0.5;
+
+      vec3 hsv = rgb2hsv(clamp(rgb, 0.0, 1.0));
+      hsv.y = clamp(hsv.y * u_saturation, 0.0, 1.0);
+      hsv.x = mod(hsv.x + u_hue, 1.0);
+      rgb = hsv2rgb(hsv);
+
+      gl_FragColor = vec4(clamp(rgb, 0.0, 1.0), col.a);
+    }
+  `;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
+
+  const vs = compile(gl.VERTEX_SHADER, VS);
+  const fs = compile(gl.FRAGMENT_SHADER, FS);
+  program = gl.createProgram();
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    console.error(gl.getProgramInfoLog(program));
+    showToast('Shader link failed', true);
+    return;
+  }
+  gl.useProgram(program);
+
+  // Fullscreen quad
+  const posBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    -1, -1,   1, -1,  -1,  1,
+    -1,  1,   1, -1,   1,  1,
+  ]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, 'a_position');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const texBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, texBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
+    0, 0,  1, 0,  0, 1,
+    0, 1,  1, 0,  1, 1,
+  ]), gl.STATIC_DRAW);
+  const aTex = gl.getAttribLocation(program, 'a_texCoord');
+  gl.enableVertexAttribArray(aTex);
+  gl.vertexAttribPointer(aTex, 2, gl.FLOAT, false, 0, 0);
+
+  // Texture
+  texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S,     gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T,     gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+  // Cache uniform locations
+  uLocs.image      = gl.getUniformLocation(program, 'u_image');
+  uLocs.effect     = gl.getUniformLocation(program, 'u_effect');
+  uLocs.brightness = gl.getUniformLocation(program, 'u_brightness');
+  uLocs.contrast   = gl.getUniformLocation(program, 'u_contrast');
+  uLocs.saturation = gl.getUniformLocation(program, 'u_saturation');
+  uLocs.hue        = gl.getUniformLocation(program, 'u_hue');
+
+  gl.uniform1i(uLocs.image, 0);
+  gl.viewport(0, 0, canvas.width, canvas.height);
+}
+
+// === Render loop ===
+function render() {
+  if (gl && video.readyState >= 2) {
+    try {
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+    } catch (e) {
+      // Cross-origin video can throw — silently skip frame
+    }
+    gl.uniform1i(uLocs.effect, currentPreset);
+    gl.uniform1f(uLocs.brightness, adjustments.brightness);
+    gl.uniform1f(uLocs.contrast,   adjustments.contrast);
+    gl.uniform1f(uLocs.saturation, adjustments.saturation);
+    gl.uniform1f(uLocs.hue,        adjustments.hue);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  if (video.duration && isFinite(video.duration)) {
+    const pct = (video.currentTime / video.duration) * 100;
+    seekBar.value = pct;
+    seekBar.style.setProperty('--progress', pct + '%');
+    timeDisplay.textContent = formatTime(video.currentTime) + ' / ' + formatTime(video.duration);
+  }
+
+  rafId = requestAnimationFrame(render);
+}
+
+function formatTime(t) {
+  if (!isFinite(t) || t < 0) return '0:00';
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60).toString().padStart(2, '0');
+  return m + ':' + s;
+}
+
+// === Custom video controls ===
+playBtn.addEventListener('click', togglePlay);
+function togglePlay() {
+  if (!video.src) return;
+  if (video.paused || video.ended) video.play().catch(()=>{});
+  else video.pause();
+}
+video.addEventListener('play',  () => playIcon.innerHTML = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>');
+video.addEventListener('pause', () => playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>');
+video.addEventListener('ended', () => playIcon.innerHTML = '<path d="M8 5v14l11-7z"/>');
+
+seekBar.addEventListener('input', e => {
+  if (video.duration && isFinite(video.duration)) {
+    video.currentTime = (parseFloat(e.target.value) / 100) * video.duration;
+  }
+});
+
+volumeSlider.addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  video.volume = v;
+  video.muted = v === 0;
+  updateVolumeIcon();
+});
+muteBtn.addEventListener('click', () => {
+  video.muted = !video.muted;
+  if (!video.muted && video.volume === 0) { video.volume = 0.7; volumeSlider.value = '0.7'; }
+  updateVolumeIcon();
+});
+function updateVolumeIcon() {
+  const muted = video.muted || video.volume === 0;
+  if (muted) {
+    volumeIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+  } else if (video.volume < 0.5) {
+    volumeIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+  } else {
+    volumeIcon.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+  }
+}
+
+// Spacebar toggles play/pause
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !studio.hidden && document.activeElement.tagName !== 'INPUT') {
+    e.preventDefault();
+    togglePlay();
+  }
+});
+
+// === Reset / new video ===
+resetBtn.addEventListener('click', () => {
+  SLIDERS.forEach(s => {
+    const sl = document.getElementById(s.id + 'Slider');
+    const vl = document.getElementById(s.id + 'Value');
+    sl.value = s.default;
+    vl.textContent = s.default.toFixed(2);
+    adjustments[s.id] = s.default;
+  });
+  currentPreset = 0;
+  document.querySelectorAll('.preset-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  presetTag.textContent = 'Original';
+  showToast('Settings reset');
+});
+
+newVideoBtn.addEventListener('click', () => {
+  video.pause();
+  if (video.src) URL.revokeObjectURL(video.src);
+  video.removeAttribute('src');
+  video.load();
+  studio.hidden = true;
+  uploadZone.hidden = false;
+  fileInput.value = '';
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  resetBtn.click();
+});
+
+// === Save thumbnail (1000×1000) ===
+saveThumbBtn.addEventListener('click', generateThumbnail);
+
+function generateThumbnail() {
+  const tc  = document.getElementById('thumbnailCanvas');
+  const ctx = tc.getContext('2d');
+  const W = 1000, H = 1000;
+
+  // Background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0,    '#0a0e14');
+  bg.addColorStop(0.5,  '#0e1422');
+  bg.addColorStop(1,    '#070a10');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Glow accents
+  const g1 = ctx.createRadialGradient(150, 150, 0, 150, 150, 600);
+  g1.addColorStop(0, 'rgba(255, 107, 53, 0.35)');
+  g1.addColorStop(1, 'rgba(255, 107, 53, 0)');
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(850, 850, 0, 850, 850, 600);
+  g2.addColorStop(0, 'rgba(78, 205, 196, 0.30)');
+  g2.addColorStop(1, 'rgba(78, 205, 196, 0)');
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+
+  // Subtle grid
+  ctx.strokeStyle = 'rgba(78, 205, 196, 0.06)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y <= H; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // LUT swatches band
+  const swatches = [
+    ['#404754', '#a4adbb'],
+    ['#0a3d4a', '#ff6b35'],
+    ['#000000', '#ffffff'],
+    ['#3a2820', '#e8d3a3'],
+    ['#001f3f', '#b8eaea'],
+    ['#4a1a00', '#ffd700'],
+    ['#000000', '#f0f0f0'],
+    ['#1a0033', '#00ffff'],
+  ];
+  const bandY = 380, bandH = 120;
+  const sw = (W - 80) / swatches.length;
+  swatches.forEach(([c1, c2], i) => {
+    const x = 40 + i * sw;
+    const grad = ctx.createLinearGradient(x, bandY, x, bandY + bandH);
+    grad.addColorStop(0, c1);
+    grad.addColorStop(1, c2);
+    ctx.fillStyle = grad;
+    roundRect(ctx, x + 4, bandY, sw - 8, bandH, 14);
+    ctx.fill();
+  });
+
+  // Overlay frame around band
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 1.5;
+  roundRect(ctx, 36, bandY - 4, W - 72, bandH + 8, 18);
+  ctx.stroke();
+
+  // Title
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 78px -apple-system, "Segoe UI", Roboto, sans-serif';
+  ctx.fillText('Video Color', W / 2, 230);
+  ctx.fillText('Grading Studio', W / 2, 320);
+
+  // Accent underline
+  const underline = ctx.createLinearGradient(W/2 - 200, 0, W/2 + 200, 0);
+  underline.addColorStop(0,    'rgba(255, 107, 53, 0)');
+  underline.addColorStop(0.5,  '#ff6b35');
+  underline.addColorStop(1,    'rgba(255, 107, 53, 0)');
+  ctx.fillStyle = underline;
+  ctx.fillRect(W/2 - 200, 350, 400, 2);
+
+  // Subtitle
+  ctx.fillStyle = '#9aa0a6';
+  ctx.font = '400 22px -apple-system, "Segoe UI", Roboto, sans-serif';
+  ctx.fillText('Real-time LUT effects · WebGL pipeline · 100% browser', W / 2, 580);
+
+  // Feature pills
+  ctx.font = '600 18px -apple-system, "Segoe UI", Roboto, sans-serif';
+  const pills = ['8 LUT Presets', 'Live Color Grading', 'No Server Required'];
+  let totalW = 0;
+  const pillPad = 22, pillGap = 16, pillH = 44;
+  const widths = pills.map(p => ctx.measureText(p).width + pillPad * 2);
+  totalW = widths.reduce((a,b)=>a+b, 0) + pillGap * (pills.length - 1);
+  let px = (W - totalW) / 2;
+  pills.forEach((p, i) => {
+    ctx.fillStyle = 'rgba(78, 205, 196, 0.10)';
+    ctx.strokeStyle = 'rgba(78, 205, 196, 0.40)';
+    ctx.lineWidth = 1.5;
+    roundRect(ctx, px, 640, widths[i], pillH, 22);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#4ecdc4';
+    ctx.fillText(p, px + widths[i] / 2, 670);
+    px += widths[i] + pillGap;
+  });
+
+  // Author
+  ctx.fillStyle = '#ff6b35';
+  ctx.font = '700 24px -apple-system, "Segoe UI", Roboto, sans-serif';
+  ctx.fillText('by Illyha08', W / 2, 800);
+
+  // Course tag
+  ctx.fillStyle = '#5f6368';
+  ctx.font = '500 16px -apple-system, "Segoe UI", Roboto, sans-serif';
+  ctx.fillText('B-MSAP · Multimédiá a spracovanie signálov · Časť B', W / 2, 850);
+
+  // Corner brackets
+  drawBrackets(ctx, W, H);
+
+  // Bottom waveform decoration
+  drawWaveform(ctx, W, H);
+
+  tc.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'thumbnail.png';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Thumbnail saved as thumbnail.png (1000×1000)');
+  }, 'image/png');
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y,     x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x,     y + h, r);
+  ctx.arcTo(x,     y + h, x,     y,     r);
+  ctx.arcTo(x,     y,     x + w, y,     r);
+  ctx.closePath();
+}
+
+function drawBrackets(ctx, W, H) {
+  ctx.strokeStyle = 'rgba(255, 107, 53, 0.7)';
+  ctx.lineWidth = 3;
+  const s = 50, m = 40;
+  // top-left
+  ctx.beginPath(); ctx.moveTo(m, m+s); ctx.lineTo(m, m); ctx.lineTo(m+s, m); ctx.stroke();
+  // top-right
+  ctx.beginPath(); ctx.moveTo(W-m-s, m); ctx.lineTo(W-m, m); ctx.lineTo(W-m, m+s); ctx.stroke();
+  // bottom-left
+  ctx.beginPath(); ctx.moveTo(m, H-m-s); ctx.lineTo(m, H-m); ctx.lineTo(m+s, H-m); ctx.stroke();
+  // bottom-right
+  ctx.beginPath(); ctx.moveTo(W-m-s, H-m); ctx.lineTo(W-m, H-m); ctx.lineTo(W-m, H-m-s); ctx.stroke();
+}
+
+function drawWaveform(ctx, W, H) {
+  const cy = H - 130;
+  ctx.strokeStyle = 'rgba(78, 205, 196, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 60; x <= W - 60; x += 4) {
+    const t = (x - 60) / (W - 120);
+    const y = cy + Math.sin(t * Math.PI * 8) * 18 * Math.sin(t * Math.PI) +
+                   Math.sin(t * Math.PI * 22) * 8 * Math.sin(t * Math.PI);
+    if (x === 60) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+// === Toast ===
+let toastTimer;
+function showToast(msg, isError) {
+  toastMsg.textContent = msg;
+  toast.classList.toggle('error', !!isError);
+  if (isError) {
+    toast.querySelector('.toast-icon').innerHTML = '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+  } else {
+    toast.querySelector('.toast-icon').innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+  }
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+// Handle window resize for WebGL viewport
+window.addEventListener('resize', () => {
+  if (gl && canvas.width) gl.viewport(0, 0, canvas.width, canvas.height);
+});
+</script>
+
+</body>
+</html>
